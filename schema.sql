@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS receipts (
   amount REAL,
   r2_key TEXT NOT NULL,
   filename TEXT,
+  note TEXT,
   uploaded_at TEXT DEFAULT CURRENT_TIMESTAMP,
   UNIQUE(tenant_id, period, concept)
 );

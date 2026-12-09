@@ -64,6 +64,24 @@ details{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:.7
 .hero{max-width:420px;margin:2rem auto}
 .hero .card{padding:1.4rem}.center{text-align:center}
 .tip{background:var(--brand-l);border-radius:12px;padding:.7rem 1rem;color:#3730a3;margin:.8rem 0}
+
+select{padding:.6rem .7rem;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit;max-width:100%}
+.filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem;margin:.8rem 0}
+.filters label{display:block;font-size:.75rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.15rem}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.8rem 0}
+.kpi{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem}
+.kpi b{display:block;font-size:1.7rem;line-height:1.2}.kpi span{color:var(--mu);font-size:.85rem}
+.kpi.good b{color:var(--ok)}.kpi.warn b{color:var(--warn)}
+.two{display:grid;gap:.8rem}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
+.bars .b{display:grid;grid-template-columns:90px 1fr 50px;gap:.5rem;align-items:center;margin:.35rem 0;font-size:.9rem}
+.bars .t{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.trend{display:flex;gap:.5rem;align-items:flex-end;height:130px;margin-top:.4rem}
+.trend .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.72rem;color:var(--mu)}
+.trend .c i{display:block;width:100%;max-width:46px;background:var(--brand);border-radius:8px 8px 0 0;min-height:3px}
+.trend .c.cur i{background:#818cf8}
+.note{font-size:.85rem;color:#374151;background:#f9fafb;border-radius:8px;padding:.3rem .5rem;margin-top:.3rem}
+.stat-ok{color:var(--ok);font-weight:700}.stat-no{color:var(--warn);font-weight:700}
+td.l{text-align:left}
 code{background:#f3f4f6;padding:.1rem .35rem;border-radius:6px;font-size:.9em}
 `;
 const SCRIPT = `document.addEventListener('submit',e=>{const b=e.target.querySelector('button');if(b){b.disabled=true;b.textContent='Enviando…'}});`;
@@ -75,25 +93,42 @@ function layout(title, body, { nav = [], status = 200, headers = {}, home = "/" 
     { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
 }
 const redirect = (to, headers = {}) => new Response(null, { status: 302, headers: { location: to, ...headers } });
-const tenantNav = (on) => [["/mi", "📄 Mis comprobantes", on === "mi"], ["/ayuda", "❓ Cómo funciona", on === "ayuda"], ["/salir", "Salir"]];
-const adminNav = (on) => [["/admin", "📊 Cierre del mes", on === "cierre"], ["/admin/ayuda", "❓ Cómo funciona", on === "ayuda"]];
 
-async function tenantFromCookie(req, env) {
-  const m = (req.headers.get("cookie") || "").match(/s=([^;]+)/);
+
+const adminChallenge = () => new Response("Admin", { status: 401, headers: { "www-authenticate": 'Basic realm="Rendi admin"' } });
+const SESSION_DAYS = 30;
+async function readSession(req, env) {
+  const m = (req.headers.get("cookie") || "").match(/(?:^|;\s*)s=([^;]+)/);
   if (!m) return null;
   const [id, exp, sig] = m[1].split(".");
   if (!id || Date.now() > Number(exp) || sig !== (await hmac(env.SESSION_SECRET, `${id}.${exp}`))) return null;
+  return id;
+}
+async function tenantFromCookie(req, env) {
+  const id = await readSession(req, env);
+  if (!id || id === "a") return null;
   return env.DB.prepare("SELECT * FROM tenants WHERE id=?").bind(id).first();
 }
-function isAdmin(req, env) {
+async function isAdmin(req, env) {
+  if ((await readSession(req, env)) === "a") return true;
   const h = req.headers.get("authorization") || "";
   if (!h.startsWith("Basic ")) return false;
   const [, p] = atob(h.slice(6)).split(/:(.*)/s);
-  return p && p === env.ADMIN_PASSWORD;
+  return !!p && p === env.ADMIN_PASSWORD;
 }
-const adminChallenge = () => new Response("Admin", { status: 401, headers: { "www-authenticate": 'Basic realm="Rendi admin"' } });
+async function sessionCookie(env, id) {
+  const exp = Date.now() + SESSION_DAYS * 864e5;
+  const sig = await hmac(env.SESSION_SECRET, `${id}.${exp}`);
+  return { "set-cookie": `s=${id}.${exp}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}` };
+}
 
-const loginForm = (err) => `<div class="hero"><div class="card"><div class="center"><div class="ico">🧾</div><h1>Tus comprobantes, ordenados</h1><p class="sub">Ingresá con el usuario que te dio la administración.</p></div>
+const monthsBack = (n) => { const out = []; let [y, m] = period().split("-").map(Number); for (let i = 0; i < n; i++) { out.push(`${y}-${String(m).padStart(2, "0")}`); m--; if (m === 0) { m = 12; y--; } } return out; };
+const select = (name, opts, cur) => `<select name="${name}">${opts.map(([v, t]) => `<option value="${esc(v)}"${v === cur ? " selected" : ""}>${esc(t)}</option>`).join("")}</select>`;
+const money = (n) => "$" + Number(n || 0).toLocaleString("es-AR", { maximumFractionDigits: 2 });
+const pct = (a, b) => (b ? Math.round((a / b) * 100) : 0);
+const noteHtml = (n) => (n ? `<div class="note">💬 ${esc(n)}</div>` : "");
+
+const loginForm = (err) => `<div class="hero"><div class="card"><div class="center"><div class="ico">🧾</div><h1>Tus comprobantes, ordenados</h1><p class="sub">Ingresá con tu usuario. La administración entra con el mismo formulario.</p></div>
 ${err ? `<div class="err">${err}</div>` : ""}
 <form method="post" action="/login"><label class="small">Usuario</label><input name="u" autocapitalize="none" autocomplete="username" required>
 <label class="small">Contraseña</label><input name="p" type="password" autocomplete="current-password" required>
@@ -104,69 +139,108 @@ const ayudaInquilino = () => `<h1>Cómo funciona</h1><p class="sub">Subir tus co
 <ol class="steps">
 <li><b>Ingresá</b> con tu usuario y contraseña. Te quedás conectado en tu celular durante 30 días.</li>
 <li><b>Elegí la casilla</b> que corresponde: 🏠 Alquiler, 💡 Luz, 🔥 Gas, 🏢 Expensas o 💧 Agua.</li>
-<li><b>Subí el comprobante</b>: sacale una foto o elegí un PDF (hasta 10 MB). Si querés, anotá el monto pagado.</li>
-<li><b>Listo</b>: la casilla se pone en verde ✔. Si te equivocaste, podés <b>reemplazarlo</b> subiendo otro.</li>
+<li><b>Subí el comprobante</b>: sacale una foto o elegí un PDF (hasta 10 MB). Si querés, anotá el monto y una observación para la administración.</li>
+<li><b>Listo</b>: la casilla se pone en verde ✔. Podés <b>reemplazar</b> el archivo o editar el monto y la observación cuando quieras durante el mes.</li>
 </ol>
-<div class="tip">Cada mes arranca con las casillas vacías. Cuando termines las 5, la barra de avance se completa.</div>
+<div class="tip">Cada mes arranca con las casillas vacías. Para ver meses anteriores usá el selector de período en “Mis comprobantes”.</div>
 <h2>Preguntas frecuentes</h2>
 <details><summary>¿Puedo usarlo desde el celular?</summary><p>Sí, está pensado para eso. Al tocar “Elegir archivo” podés abrir la cámara.</p></details>
 <details><summary>¿Quién ve mis comprobantes?</summary><p>Solo vos y la administración.</p></details>
-<details><summary>Un servicio no me corresponde este mes</summary><p>Dejá esa casilla vacía y avisale a la administración.</p></details>
+<details><summary>¿Para qué sirve la observación?</summary><p>Para avisar algo: “pagué en dos partes”, “la factura llegó con aumento”, etc. La administración la ve junto al comprobante.</p></details>
+<details><summary>Un servicio no me corresponde este mes</summary><p>Dejá esa casilla vacía y escribí una observación en otra casilla, o avisale a la administración.</p></details>
 <details><summary>Me olvidé la contraseña</summary><p>Pedile a la administración que te genere una nueva.</p></details>
 <p><a class="btn" href="/mi">Ir a mis comprobantes</a></p>`;
 
 const ayudaAdmin = (origin) => `<h1>Cómo funciona (administración)</h1><p class="sub">Guía rápida para el cierre mensual.</p>
 <ol class="steps">
-<li><b>Creá a cada inquilino</b> en “Cierre del mes”, abajo de todo: nombre, unidad, usuario y una contraseña inicial.</li>
+<li><b>Entrá</b> desde la pantalla de ingreso con el usuario <code>admin</code>. Verás este panel; los inquilinos ven solo lo suyo.</li>
+<li><b>Creá a cada inquilino</b> en “Inquilinos”: nombre, unidad, usuario y contraseña inicial.</li>
 <li><b>Pasale los datos</b>: la dirección <code>${esc(origin)}</code>, su usuario y su contraseña.</li>
-<li><b>Los inquilinos suben</b> cada mes sus comprobantes en 5 casillas (alquiler, luz, gas, expensas, agua).</li>
-<li><b>Seguí el avance</b> en “Cierre del mes”: ✔ verde = recibido, guion = falta. Tocá un ✔ para abrir el comprobante.</li>
-<li><b>Cerrá el mes</b> con “Exportar CSV” y llevalo a tu Excel. Podés ver meses anteriores cambiando el período (formato <code>2026-12</code>).</li>
+<li><b>Seguí el avance</b> en el Panel: filtrá por mes, inquilino, concepto o estado (cargado / faltante). ✔ verde = recibido; tocá para abrir el comprobante.</li>
+<li><b>Cerrá el mes</b> con “Exportar CSV”: respeta los filtros que tengas aplicados e incluye las observaciones.</li>
 </ol>
-<div class="tip">Si un inquilino sube un archivo equivocado, puede reemplazarlo solo. El monto es opcional y lo carga el propio inquilino.</div>
+<div class="tip">Con el período “Todos los meses” ves el historial completo de comprobantes cargados. Para ver quién falta, elegí un mes y el estado “Faltante”.</div>
 <h2>Importante</h2>
 <details><summary>Dónde se guardan los archivos</summary><p>Por ahora en el almacenamiento de Rendi (Cloudflare). El volcado automático a Drive y planilla es el próximo paso.</p></details>
 <details><summary>Cambiar una contraseña</summary><p>Todavía no hay pantalla para eso: se resuelve a mano por ahora.</p></details>
-<p><a class="btn" href="/admin">Ir al cierre del mes</a></p>`;
+<p><a class="btn" href="/admin">Ir al panel</a></p>`;
+
+const tenantNav = (on) => [["/mi", "📄 Mis comprobantes", on === "mi"], ["/ayuda", "❓ Cómo funciona", on === "ayuda"], ["/salir", "Salir"]];
+const adminNav = (on) => [["/admin", "📊 Panel", on === "panel"], ["/admin/inquilinos", "👥 Inquilinos", on === "inq"], ["/admin/ayuda", "❓ Cómo funciona", on === "ayuda"], ["/salir", "Salir"]];
 
 export default {
   async fetch(req, env) {
     const url = new URL(req.url);
     const path = url.pathname;
+    const q = url.searchParams;
 
-    // ---- Inquilino ----
+    // ---------- Ingreso (unificado) ----------
     if (path === "/" || path === "/login") {
       if (req.method === "POST") {
         const f = await req.formData();
-        const t = await env.DB.prepare("SELECT * FROM tenants WHERE username=?").bind(String(f.get("u")).trim().toLowerCase()).first();
-        if (t && (await pbkdf2(String(f.get("p")), t.salt)) === t.pass_hash) {
-          const exp = Date.now() + 30 * 864e5;
-          const sig = await hmac(env.SESSION_SECRET, `${t.id}.${exp}`);
-          return redirect("/mi", { "set-cookie": `s=${t.id}.${exp}.${sig}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=2592000` });
-        }
+        const u = String(f.get("u")).trim().toLowerCase();
+        const pw = String(f.get("p"));
+        if (u === "admin" && env.ADMIN_PASSWORD && pw === env.ADMIN_PASSWORD) return redirect("/admin", await sessionCookie(env, "a"));
+        const t = await env.DB.prepare("SELECT * FROM tenants WHERE username=?").bind(u).first();
+        if (t && (await pbkdf2(pw, t.salt)) === t.pass_hash) return redirect("/mi", await sessionCookie(env, t.id));
         return layout("Ingresar", loginForm("Usuario o contraseña incorrectos."), { status: 401 });
       }
+      if (await isAdmin(req, env)) return redirect("/admin");
+      if (await tenantFromCookie(req, env)) return redirect("/mi");
       return layout("Ingresar", loginForm(), { nav: [["/ayuda", "❓ Cómo funciona"]] });
     }
+    if (path === "/salir") return redirect("/", { "set-cookie": "s=; Path=/; Max-Age=0" });
     if (path === "/ayuda") {
       const t = await tenantFromCookie(req, env);
       return layout("Cómo funciona", ayudaInquilino(), { nav: t ? tenantNav("ayuda") : [["/", "Ingresar"]] });
     }
+
+    // ---------- Vista INQUILINO ----------
     if (path === "/mi") {
+      if (await isAdmin(req, env)) return redirect("/admin");
       const t = await tenantFromCookie(req, env);
       if (!t) return redirect("/");
-      const p = period();
-      const { results } = await env.DB.prepare("SELECT concept,amount,filename FROM receipts WHERE tenant_id=? AND period=?").bind(t.id, p).all();
-      const done = Object.fromEntries(results.map((r) => [r.concept, r]));
+      const cur = period();
+      const { results: all } = await env.DB.prepare("SELECT * FROM receipts WHERE tenant_id=? ORDER BY period DESC").bind(t.id).all();
+      const periods = [...new Set([cur, ...all.map((r) => r.period)])].sort().reverse();
+      const p = periods.includes(q.get("p")) ? q.get("p") : cur;
+      const editable = p === cur;
+      const done = Object.fromEntries(all.filter((r) => r.period === p).map((r) => [r.concept, r]));
       const n = CONCEPTS.filter((c) => done[c]).length;
-      const slots = CONCEPTS.map((c) => `<form class="card${done[c] ? " done" : ""}" method="post" action="/subir" enctype="multipart/form-data">
-<div class="row"><span class="ico">${ICON[c]}</span><div class="grow"><div class="name">${LABEL[c]}</div>${done[c] ? `<div class="small">${esc(done[c].filename)}${done[c].amount != null ? ` · $${esc(done[c].amount)}` : ""}</div>` : ""}</div>
-<span class="badge ${done[c] ? "ok" : "no"}">${done[c] ? "✔ Recibido" : "Pendiente"}</span></div>
+      const byPeriod = {};
+      for (const r of all) (byPeriod[r.period] ||= {})[r.concept] = r;
+      const mesesAlDia = Object.values(byPeriod).filter((m) => CONCEPTS.every((c) => m[c])).length;
+
+      const slots = CONCEPTS.map((c) => {
+        const d = done[c];
+        const head = `<div class="row"><span class="ico">${ICON[c]}</span><div class="grow"><div class="name">${LABEL[c]}</div>${d ? `<div class="small">${esc(d.filename)}${d.amount != null ? ` · ${money(d.amount)}` : ""}</div>` : ""}</div><span class="badge ${d ? "ok" : "no"}">${d ? "✔ Recibido" : "Pendiente"}</span></div>`;
+        if (!editable) return `<div class="card${d ? " done" : ""}">${head}${noteHtml(d?.note)}${d ? `<p style="margin:.5rem 0 0"><a class="btn sec" href="/archivo/${d.id}" target="_blank">Ver comprobante</a></p>` : ""}</div>`;
+        return `<form class="card${d ? " done" : ""}" method="post" action="/subir" enctype="multipart/form-data">${head}
 <input type="hidden" name="concept" value="${c}">
-<input type="file" name="file" accept="image/*,application/pdf" required>
-<div class="row"><input type="number" name="amount" step="0.01" placeholder="Monto pagado (opcional)" style="flex:1;min-width:150px"><button>${done[c] ? "Reemplazar" : "Subir"}</button></div></form>`).join("");
-      return layout("Mis comprobantes", `<h1>Hola, ${esc(t.name)} 👋</h1><p class="sub">${periodLabel(p)}${t.unit ? " · " + esc(t.unit) : ""}</p>
-<div class="small"><b>${n} de ${CONCEPTS.length}</b> comprobantes cargados</div><div class="progress"><b style="width:${(n / CONCEPTS.length) * 100}%"></b></div>${slots}`, { nav: tenantNav("mi") });
+<input type="file" name="file" accept="image/*,application/pdf"${d ? "" : " required"}>
+<div class="row"><input type="number" name="amount" step="0.01" placeholder="Monto pagado (opcional)" value="${d?.amount ?? ""}" style="flex:1;min-width:150px"></div>
+<input name="note" maxlength="300" placeholder="Observación (opcional)" value="${esc(d?.note || "")}">
+<div class="row">${d ? `<a class="btn sec" href="/archivo/${d.id}" target="_blank">Ver</a>` : ""}<button>${d ? "Guardar cambios" : "Subir"}</button></div></form>`;
+      }).join("");
+
+      const hist = periods.slice(0, 6).map((pp) => `<tr><td class="l"><a href="/mi?p=${pp}" style="color:inherit"><b>${periodLabel(pp)}</b></a></td>${CONCEPTS.map((c) => { const r = byPeriod[pp]?.[c]; return `<td>${r ? `<a href="/archivo/${r.id}" target="_blank" title="${esc(r.note || "")}">✔${r.note ? " 💬" : ""}</a>` : `<span class="miss">—</span>`}</td>`; }).join("")}</tr>`).join("");
+
+      return layout("Mis comprobantes", `<h1>Hola, ${esc(t.name)} 👋</h1><p class="sub">${t.unit ? esc(t.unit) : "Tu panel de comprobantes"}</p>
+<form class="filters"><div><label>Período</label>${select("p", periods.map((x) => [x, periodLabel(x) + (x === cur ? " (actual)" : "")]), p)}</div><button>Ver</button></form>
+<div class="kpis"><div class="kpi ${n === 5 ? "good" : "warn"}"><b>${n}/${CONCEPTS.length}</b><span>cargados en ${periodLabel(p)}</span></div><div class="kpi"><b>${all.length}</b><span>comprobantes en total</span></div><div class="kpi"><b>${mesesAlDia}</b><span>meses completos</span></div></div>
+<div class="progress"><b style="width:${pct(n, CONCEPTS.length)}%"></b></div>
+${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura). <a href="/mi">Volver al mes actual</a></div>`}${slots}
+<h2>Mi historial</h2><div class="tw"><table><tr><th>Mes</th>${CONCEPTS.map((c) => `<th>${ICON[c]}</th>`).join("")}</tr>${hist}</table></div>`, { nav: tenantNav("mi") });
+    }
+    if (path.startsWith("/archivo/")) {
+      const t = await tenantFromCookie(req, env);
+      const adm = await isAdmin(req, env);
+      if (!t && !adm) return redirect("/");
+      const r = await env.DB.prepare("SELECT tenant_id,r2_key,filename FROM receipts WHERE id=?").bind(path.split("/").pop()).first();
+      if (!r || (!adm && r.tenant_id !== t.id)) return new Response("No encontrado", { status: 404 });
+      const o = await env.FILES.getWithMetadata(r.r2_key, "arrayBuffer");
+      if (!o?.value) return new Response("No encontrado", { status: 404 });
+      return new Response(o.value, { headers: { "content-type": o.metadata?.contentType || "application/octet-stream", "content-disposition": `inline; filename="${encodeURIComponent(r.filename || "comprobante")}"` } });
     }
     if (path === "/subir" && req.method === "POST") {
       const t = await tenantFromCookie(req, env);
@@ -175,57 +249,125 @@ export default {
       const concept = String(f.get("concept"));
       const file = f.get("file");
       const bad = (m) => layout("Error", `<div class="err">${m}</div><a class="btn" href="/mi">Volver</a>`, { nav: tenantNav("mi"), status: 400 });
-      if (!CONCEPTS.includes(concept) || !file || !file.size) return bad("No se pudo leer el archivo. Probá de nuevo.");
-      if (file.size > 10 * 1024 * 1024) return bad("El archivo supera los 10 MB.");
+      if (!CONCEPTS.includes(concept)) return bad("Concepto inválido.");
       const p = period();
-      const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [""])[0].toLowerCase();
-      const key = `${p}/${t.username}/${concept}${ext}`;
-      await env.FILES.put(key, await file.arrayBuffer(), { metadata: { contentType: file.type } });
+      const existing = await env.DB.prepare("SELECT id FROM receipts WHERE tenant_id=? AND period=? AND concept=?").bind(t.id, p, concept).first();
+      const hasFile = file && typeof file === "object" && file.size > 0;
+      if (!hasFile && !existing) return bad("Elegí un archivo para subir.");
+      if (hasFile && file.size > 10 * 1024 * 1024) return bad("El archivo supera los 10 MB.");
       const amt = f.get("amount") ? Number(f.get("amount")) : null;
-      await env.DB.prepare(`INSERT INTO receipts(tenant_id,period,concept,amount,r2_key,filename) VALUES(?,?,?,?,?,?)
-        ON CONFLICT(tenant_id,period,concept) DO UPDATE SET amount=excluded.amount,r2_key=excluded.r2_key,filename=excluded.filename,uploaded_at=CURRENT_TIMESTAMP`)
-        .bind(t.id, p, concept, amt, key, file.name).run();
+      const note = String(f.get("note") || "").trim().slice(0, 300) || null;
+      if (hasFile) {
+        const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [""])[0].toLowerCase();
+        const key = `${p}/${t.username}/${concept}${ext}`;
+        await env.FILES.put(key, await file.arrayBuffer(), { metadata: { contentType: file.type } });
+        await env.DB.prepare(`INSERT INTO receipts(tenant_id,period,concept,amount,r2_key,filename,note) VALUES(?,?,?,?,?,?,?)
+          ON CONFLICT(tenant_id,period,concept) DO UPDATE SET amount=excluded.amount,r2_key=excluded.r2_key,filename=excluded.filename,note=excluded.note,uploaded_at=CURRENT_TIMESTAMP`)
+          .bind(t.id, p, concept, amt, key, file.name, note).run();
+      } else {
+        await env.DB.prepare("UPDATE receipts SET amount=?, note=? WHERE id=?").bind(amt, note, existing.id).run();
+      }
       return redirect("/mi");
     }
-    if (path === "/salir") return redirect("/", { "set-cookie": "s=; Path=/; Max-Age=0" });
 
-    // ---- Admin ----
+    // ---------- Vista ADMIN ----------
     if (path.startsWith("/admin")) {
-      if (!isAdmin(req, env)) return adminChallenge();
+      if (!(await isAdmin(req, env))) return req.headers.get("authorization") ? adminChallenge() : redirect("/");
       if (path === "/admin/ayuda") return layout("Cómo funciona", ayudaAdmin(url.origin), { nav: adminNav("ayuda"), home: "/admin" });
+
       if (path === "/admin/tenant" && req.method === "POST") {
         const f = await req.formData();
+        const u = String(f.get("u")).trim().toLowerCase();
+        const err = (m) => layout("Error", `<div class="err">${m}</div><a class="btn" href="/admin/inquilinos">Volver</a>`, { nav: adminNav("inq"), home: "/admin", status: 400 });
+        if (u === "admin") return err("El usuario “admin” está reservado.");
         const salt = crypto.randomUUID();
         try {
           await env.DB.prepare("INSERT INTO tenants(name,unit,username,salt,pass_hash) VALUES(?,?,?,?,?)")
-            .bind(String(f.get("name")), String(f.get("unit")), String(f.get("u")).trim().toLowerCase(), salt, await pbkdf2(String(f.get("p")), salt)).run();
-        } catch (e) {
-          return layout("Error", `<div class="err">Ese usuario ya existe. Elegí otro.</div><a class="btn" href="/admin">Volver</a>`, { nav: adminNav("cierre"), home: "/admin", status: 400 });
-        }
-        return redirect("/admin");
+            .bind(String(f.get("name")), String(f.get("unit")), u, salt, await pbkdf2(String(f.get("p")), salt)).run();
+        } catch (e) { return err("Ese usuario ya existe. Elegí otro."); }
+        return redirect("/admin/inquilinos");
       }
-      if (path.startsWith("/admin/file/")) {
-        const r = await env.DB.prepare("SELECT r2_key,filename FROM receipts WHERE id=?").bind(path.split("/").pop()).first();
-        const o = r && (await env.FILES.getWithMetadata(r.r2_key, "arrayBuffer"));
-        if (!o) return new Response("No encontrado", { status: 404 });
-        return new Response(o.value, { headers: { "content-type": o.metadata?.contentType || "application/octet-stream", "content-disposition": `inline; filename="${encodeURIComponent(r.filename)}"` } });
-      }
-      const p = /^\d{4}-\d{2}$/.test(url.searchParams.get("p") || "") ? url.searchParams.get("p") : period();
-      const { results } = await env.DB.prepare(`SELECT t.name,t.unit,t.username,r.id,r.concept,r.amount,r.uploaded_at FROM tenants t LEFT JOIN receipts r ON r.tenant_id=t.id AND r.period=? ORDER BY t.name`).bind(p).all();
-      if (path === "/admin/export") {
-        const rows = [["inquilino", "unidad", "concepto", "monto", "subido"], ...results.filter((r) => r.id).map((r) => [r.name, r.unit, r.concept, r.amount ?? "", r.uploaded_at])];
-        return new Response("﻿" + rows.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="cierre-${p}.csv"` } });
-      }
-      const by = {};
-      for (const r of results) { (by[r.username] ||= { name: r.name, unit: r.unit, c: {} }); if (r.id) by[r.username].c[r.concept] = r; }
-      const list = Object.values(by);
-      const rows = list.map((t) => { const n = CONCEPTS.filter((c) => t.c[c]).length; return `<tr><td><b>${esc(t.name)}</b><br><span class="small">${esc(t.unit)}</span></td>${CONCEPTS.map((c) => `<td>${t.c[c] ? `<a href="/admin/file/${t.c[c].id}" target="_blank">✔${t.c[c].amount != null ? " $" + esc(t.c[c].amount) : ""}</a>` : `<span class="miss">—</span>`}</td>`).join("")}<td><span class="badge ${n === CONCEPTS.length ? "ok" : "no"}">${n}/${CONCEPTS.length}</span></td></tr>`; }).join("");
-      const empty = list.length ? "" : `<div class="tip">Todavía no hay inquilinos. Creá el primero en el formulario de abajo. Si es tu primera vez, mirá <a href="/admin/ayuda">Cómo funciona</a>.</div>`;
-      return layout("Cierre del mes", `<h1>Cierre de ${periodLabel(p)}</h1><p class="sub">Estado de los comprobantes de cada inquilino.</p>
-<form class="row" style="margin-bottom:.8rem"><input name="p" value="${esc(p)}" pattern="\\d{4}-\\d{2}" title="Formato AAAA-MM" style="width:130px"><button class="btn sec" style="background:#fff;color:var(--brand);border:1px solid #c7d2fe">Ver período</button><a class="btn" href="/admin/export?p=${esc(p)}">⬇ Exportar CSV</a></form>${empty}
-<div class="tw"><table><tr><th>Inquilino</th>${CONCEPTS.map((c) => `<th>${ICON[c]} ${LABEL[c]}</th>`).join("")}<th>Avance</th></tr>${rows}</table></div>
+      const tenants = (await env.DB.prepare("SELECT id,name,unit,username,created_at FROM tenants ORDER BY name").all()).results;
+      if (path === "/admin/inquilinos") {
+        const rows = tenants.map((t) => `<tr><td class="l"><b>${esc(t.name)}</b></td><td class="l">${esc(t.unit)}</td><td class="l"><code>${esc(t.username)}</code></td><td class="l small">${esc((t.created_at || "").slice(0, 10))}</td></tr>`).join("");
+        return layout("Inquilinos", `<h1>Inquilinos</h1><p class="sub">${tenants.length} cargado${tenants.length === 1 ? "" : "s"}. Pasales la dirección <code>${esc(url.origin)}</code>, su usuario y su contraseña.</p>
+<div class="tw"><table><tr><th>Nombre</th><th>Unidad</th><th>Usuario</th><th>Alta</th></tr>${rows || `<tr><td class="l" colspan="4">Todavía no hay inquilinos.</td></tr>`}</table></div>
 <h2>Nuevo inquilino</h2>
-<form class="card" method="post" action="/admin/tenant"><div class="grid f"><div><label class="small">Nombre</label><input name="name" required></div><div><label class="small">Unidad / dirección</label><input name="unit"></div><div><label class="small">Usuario</label><input name="u" autocapitalize="none" required></div><div><label class="small">Contraseña inicial</label><input name="p" required></div><button>Crear</button></div></form>`, { nav: adminNav("cierre"), home: "/admin" });
+<form class="card" method="post" action="/admin/tenant"><div class="grid f"><div><label class="small">Nombre</label><input name="name" required></div><div><label class="small">Unidad / dirección</label><input name="unit"></div><div><label class="small">Usuario</label><input name="u" autocapitalize="none" required></div><div><label class="small">Contraseña inicial</label><input name="p" required></div><button>Crear</button></div></form>`, { nav: adminNav("inq"), home: "/admin" });
+      }
+
+      // ---- Panel con filtros ----
+      const allMode = q.get("p") === "all";
+      const p = allMode ? "all" : /^\d{4}-\d{2}$/.test(q.get("p") || "") ? q.get("p") : period();
+      const ft = tenants.some((t) => t.username === q.get("t")) ? q.get("t") : "";
+      const fc = CONCEPTS.includes(q.get("c")) ? q.get("c") : "";
+      const fs = ["ok", "falta"].includes(q.get("s")) ? q.get("s") : "";
+      const shownT = ft ? tenants.filter((t) => t.username === ft) : tenants;
+      const shownC = fc ? [fc] : CONCEPTS;
+      const sql = `SELECT r.*, t.name, t.unit, t.username FROM receipts r JOIN tenants t ON t.id=r.tenant_id`;
+      const recsAll = (await (allMode ? env.DB.prepare(sql + " ORDER BY r.period DESC, t.name") : env.DB.prepare(sql + " WHERE r.period=? ORDER BY t.name").bind(p)).all()).results;
+      const recs = recsAll.filter((r) => (!ft || r.username === ft) && (!fc || r.concept === fc));
+      const key = (u, c) => `${u}|${c}`;
+      const map = Object.fromEntries(recs.map((r) => [key(r.username, r.concept), r]));
+
+      // filas de detalle
+      let rows;
+      if (allMode) rows = recs.map((r) => ({ t: r, c: r.concept, r, period: r.period }));
+      else rows = shownT.flatMap((t) => shownC.map((c) => ({ t, c, r: map[key(t.username, c)] || null, period: p })));
+      if (fs === "ok") rows = rows.filter((x) => x.r);
+      if (fs === "falta") rows = rows.filter((x) => !x.r);
+
+      if (path === "/admin/export") {
+        const out = [["periodo", "inquilino", "unidad", "concepto", "estado", "monto", "observacion", "subido"], ...rows.map((x) => [x.period, x.t.name, x.t.unit, LABEL[x.c], x.r ? "Cargado" : "Falta", x.r?.amount ?? "", x.r?.note ?? "", x.r?.uploaded_at ?? ""])];
+        return new Response("﻿" + out.map((r) => r.map((v) => `"${String(v ?? "").replace(/"/g, '""')}"`).join(",")).join("\n"), { headers: { "content-type": "text/csv; charset=utf-8", "content-disposition": `attachment; filename="rendi-${p}.csv"` } });
+      }
+
+      // KPIs
+      const loaded = recs.length;
+      const total = recs.reduce((a, r) => a + (r.amount || 0), 0);
+      const conObs = recs.filter((r) => r.note).length;
+      let kpis;
+      if (allMode) {
+        kpis = `<div class="kpi"><b>${loaded}</b><span>comprobantes cargados</span></div><div class="kpi"><b>${money(total)}</b><span>monto declarado</span></div><div class="kpi"><b>${new Set(recs.map((r) => r.period)).size}</b><span>meses con actividad</span></div><div class="kpi ${conObs ? "warn" : ""}"><b>${conObs}</b><span>con observación</span></div>`;
+      } else {
+        const expected = shownT.length * shownC.length;
+        const alDia = shownT.filter((t) => shownC.every((c) => map[key(t.username, c)])).length;
+        const pc = pct(loaded, expected);
+        kpis = `<div class="kpi ${pc === 100 ? "good" : "warn"}"><b>${pc}%</b><span>completitud (${loaded} de ${expected})</span></div><div class="kpi"><b>${alDia}/${shownT.length}</b><span>inquilinos al día</span></div><div class="kpi"><b>${money(total)}</b><span>monto declarado</span></div><div class="kpi ${conObs ? "warn" : ""}"><b>${conObs}</b><span>con observación</span></div>`;
+      }
+
+      // Gráficos (solo en vista de un mes)
+      let charts = "";
+      if (!allMode) {
+        const bars = shownC.map((c) => { const n = shownT.filter((t) => map[key(t.username, c)]).length; return `<div class="b"><span>${ICON[c]} ${LABEL[c]}</span><div class="t"><i style="width:${pct(n, shownT.length)}%"></i></div><b>${n}/${shownT.length}</b></div>`; }).join("");
+        const ms = monthsBack(6).reverse();
+        const { results: tr } = await env.DB.prepare("SELECT r.period, r.concept, t.username FROM receipts r JOIN tenants t ON t.id=r.tenant_id WHERE r.period>=?").bind(ms[0]).all();
+        const cnt = {};
+        for (const r of tr) if ((!ft || r.username === ft) && (!fc || r.concept === fc)) cnt[r.period] = (cnt[r.period] || 0) + 1;
+        const exp = shownT.length * shownC.length;
+        const trend = ms.map((m) => { const v = pct(cnt[m] || 0, exp); return `<div class="c${m === p ? " cur" : ""}"><span>${v}%</span><i style="height:${Math.max(v, 2)}%"></i><span>${MESES[Number(m.slice(5)) - 1].slice(0, 3)}</span></div>`; }).join("");
+        charts = `<div class="two"><div class="card"><b>Avance por concepto</b><div class="bars">${bars}</div></div><div class="card"><b>Completitud últimos 6 meses</b><div class="trend">${trend}</div></div></div>`;
+      }
+
+      // Matriz (solo un mes)
+      let matrix = "";
+      if (!allMode) {
+        let mt = shownT;
+        if (fs === "ok") mt = mt.filter((t) => shownC.every((c) => map[key(t.username, c)]));
+        if (fs === "falta") mt = mt.filter((t) => shownC.some((c) => !map[key(t.username, c)]));
+        const mrows = mt.map((t) => { const n = shownC.filter((c) => map[key(t.username, c)]).length; return `<tr><td class="l"><b>${esc(t.name)}</b><br><span class="small">${esc(t.unit)}</span></td>${shownC.map((c) => { const r = map[key(t.username, c)]; return `<td>${r ? `<a href="/archivo/${r.id}" target="_blank">✔${r.amount != null ? " " + money(r.amount) : ""}${r.note ? " 💬" : ""}</a>` : `<span class="miss">—</span>`}</td>`; }).join("")}<td><span class="badge ${n === shownC.length ? "ok" : "no"}">${n}/${shownC.length}</span></td></tr>`; }).join("");
+        matrix = `<h2>Resumen por inquilino</h2><div class="tw"><table><tr><th>Inquilino</th>${shownC.map((c) => `<th>${ICON[c]} ${LABEL[c]}</th>`).join("")}<th>Avance</th></tr>${mrows || `<tr><td class="l" colspan="${shownC.length + 2}">Sin resultados con estos filtros.</td></tr>`}</table></div>`;
+      }
+
+      // Detalle
+      const drows = rows.map((x) => `<tr><td class="l">${allMode ? `<span class="small">${periodLabel(x.period)}</span><br>` : ""}<b>${esc(x.t.name)}</b></td><td class="l">${ICON[x.c]} ${LABEL[x.c]}</td><td><span class="${x.r ? "stat-ok" : "stat-no"}">${x.r ? "✔ Cargado" : "Falta"}</span></td><td>${x.r?.amount != null ? money(x.r.amount) : "—"}</td><td class="l">${x.r?.note ? esc(x.r.note) : `<span class="miss">—</span>`}</td><td class="small">${x.r ? esc((x.r.uploaded_at || "").slice(0, 10)) : ""}</td><td>${x.r ? `<a href="/archivo/${x.r.id}" target="_blank">Ver</a>` : ""}</td></tr>`).join("");
+      const warnFalta = allMode && fs === "falta" ? `<div class="tip">Para ver faltantes elegí un mes puntual en “Período”.</div>` : "";
+      const detail = `<h2>Detalle de comprobantes <span class="small">(${rows.length})</span></h2>${warnFalta}<div class="tw"><table><tr><th>Inquilino</th><th>Concepto</th><th>Estado</th><th>Monto</th><th>Observación</th><th>Subido</th><th></th></tr>${drows || `<tr><td class="l" colspan="7">Sin resultados con estos filtros.</td></tr>`}</table></div>`;
+
+      const pOpts = [["all", "Todos los meses"], ...[...new Set([...monthsBack(12), p === "all" ? null : p].filter(Boolean))].sort().reverse().map((m) => [m, periodLabel(m)])];
+      const filters = `<form class="filters"><div><label>Período</label>${select("p", pOpts, p)}</div><div><label>Inquilino</label>${select("t", [["", "Todos"], ...tenants.map((t) => [t.username, t.name])], ft)}</div><div><label>Concepto</label>${select("c", [["", "Todos"], ...CONCEPTS.map((c) => [c, LABEL[c]])], fc)}</div><div><label>Estado</label>${select("s", [["", "Todos"], ["ok", "Cargados"], ["falta", "Faltantes"]], fs)}</div><button>Aplicar</button><a class="btn sec" href="/admin">Limpiar</a><a class="btn sec" href="/admin/export?${esc(q.toString())}">⬇ CSV</a></form>`;
+      const empty = tenants.length ? "" : `<div class="tip">Todavía no hay inquilinos. Creá el primero en <a href="/admin/inquilinos">Inquilinos</a>.</div>`;
+      return layout("Panel", `<h1>Panel · ${allMode ? "Todos los meses" : periodLabel(p)}</h1><p class="sub">Estado de los comprobantes cargados por los inquilinos.</p>${empty}${filters}<div class="kpis">${kpis}</div>${charts}${matrix}${detail}`, { nav: adminNav("panel"), home: "/admin" });
     }
     return layout("No encontrado", `<div class="hero center"><h1>Página no encontrada</h1><a class="btn" href="/">Ir al inicio</a></div>`, { status: 404 });
   },
