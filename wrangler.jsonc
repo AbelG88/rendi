@@ -3,9 +3,9 @@
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
   "d1_databases": [
-    { "binding": "DB", "database_name": "rendi", "database_id": "COMPLETAR_TRAS_CREAR" }
+    { "binding": "DB", "database_name": "rendi", "database_id": "dea9d3c4-87c9-4567-8ac4-f998abba35bc" }
   ],
-  "r2_buckets": [
-    { "binding": "FILES", "bucket_name": "rendi-comprobantes" }
+  "kv_namespaces": [
+    { "binding": "FILES", "id": "175bfb919d904ea0a0e0cb9a20fe9544" }
   ]
 }

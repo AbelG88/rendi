@@ -77,7 +77,7 @@ export default {
       const p = period();
       const ext = (file.name.match(/\.[a-z0-9]{1,5}$/i) || [""])[0].toLowerCase();
       const key = `${p}/${t.username}/${concept}${ext}`;
-      await env.FILES.put(key, file.stream(), { httpMetadata: { contentType: file.type } });
+      await env.FILES.put(key, await file.arrayBuffer(), { metadata: { contentType: file.type } });
       const amt = f.get("amount") ? Number(f.get("amount")) : null;
       await env.DB.prepare(`INSERT INTO receipts(tenant_id,period,concept,amount,r2_key,filename) VALUES(?,?,?,?,?,?)
         ON CONFLICT(tenant_id,period,concept) DO UPDATE SET amount=excluded.amount,r2_key=excluded.r2_key,filename=excluded.filename,uploaded_at=CURRENT_TIMESTAMP`)
@@ -98,9 +98,9 @@ export default {
       }
       if (path.startsWith("/admin/file/")) {
         const r = await env.DB.prepare("SELECT r2_key,filename FROM receipts WHERE id=?").bind(path.split("/").pop()).first();
-        const o = r && (await env.FILES.get(r.r2_key));
+        const o = r && (await env.FILES.getWithMetadata(r.r2_key, "arrayBuffer"));
         if (!o) return new Response("No encontrado", { status: 404 });
-        return new Response(o.body, { headers: { "content-type": o.httpMetadata?.contentType || "application/octet-stream", "content-disposition": `inline; filename="${r.filename}"` } });
+        return new Response(o.value, { headers: { "content-type": o.metadata?.contentType || "application/octet-stream", "content-disposition": `inline; filename="${r.filename}"` } });
       }
       const p = url.searchParams.get("p") || period();
       const { results } = await env.DB.prepare(`SELECT t.name,t.unit,t.username,r.id,r.concept,r.amount,r.uploaded_at FROM tenants t LEFT JOIN receipts r ON r.tenant_id=t.id AND r.period=? ORDER BY t.name`).bind(p).all();
