@@ -16,3 +16,14 @@ npx wrangler deploy
 ```
 
 Admin: `/admin` (usuario cualquiera, contraseña = `ADMIN_PASSWORD`).
+
+## Funciones
+
+- Panel con filtros, honorarios (dueño vs gestión), liquidación y CSV.
+- Pendientes con reclamos por WhatsApp / mail y conteo de reclamos.
+- Carga manual desde el admin (con o sin archivo).
+- Descarga de comprobantes con nombre `{inquilino} - {concepto} - {mes} - {año}` (editable).
+- Config (`/admin/config`): % de honorarios, conceptos, vencimiento, mensaje de reclamo, nombre de archivo, mail de avisos.
+- Avisos por mail: se envían vía Resend si existe el secret `RESEND_API_KEY` (`npx wrangler secret put RESEND_API_KEY`). Sin él, no se envía nada.
+
+Migraciones en `migrations/` (aplicar en orden sobre una base existente).
