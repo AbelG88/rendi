@@ -247,7 +247,7 @@ const ayudaAdmin = (origin) => `<h1>Cómo funciona (administración)</h1><p clas
 <p><a class="btn" href="/admin">Ir al panel</a></p>`;
 
 const tenantNav = (on) => [["/mi", "📄 Mis comprobantes", on === "mi"], ["/ayuda", "❓ Cómo funciona", on === "ayuda"], ["/salir", "Salir"]];
-const adminNav = (on) => [["/admin", "📊 Panel", on === "panel"], ["/admin/pendientes", "⏰ Pendientes", on === "pend"], ["/admin/cargar", "➕ Cargar", on === "cargar"], ["/admin/inquilinos", "👥 Inquilinos", on === "inq"], ["/admin/config", "⚙️ Config", on === "config"], ["/admin/ayuda", "❓", on === "ayuda"], ["/salir", "Salir"]];
+const adminNav = (on) => [["/admin", "📊 Panel", on === "panel"], ["/admin/pendientes", "⏰ Pendientes", on === "pend"], ["/admin/cargar", "➕ Cargar", on === "cargar"], ["/admin/inquilinos", "👥 Inquilinos", on === "inq"], ["/admin/ayuda", "❓", on === "ayuda"], ["/salir", "Salir"], ["/admin/config", "⚙️", on === "config"]];
 
 async function pendingList(env, S, tenants) {
   const months = monthsBack(S.pending_months), from = months[months.length - 1];
@@ -452,8 +452,8 @@ ${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura)
         if (u === "admin") return errPage("El usuario “admin” está reservado.", "/admin/inquilinos");
         const salt = crypto.randomUUID();
         try {
-          await env.DB.prepare("INSERT INTO tenants(name,unit,username,salt,pass_hash) VALUES(?,?,?,?,?)")
-            .bind(String(f.get("name")), String(f.get("unit")), u, salt, await pbkdf2(String(f.get("p")), salt)).run();
+          await env.DB.prepare("INSERT INTO tenants(name,unit,username,salt,pass_hash,email,phone) VALUES(?,?,?,?,?,?,?)")
+            .bind(String(f.get("name")), String(f.get("unit")), u, salt, await pbkdf2(String(f.get("p")), salt), String(f.get("email") || "").trim() || null, String(f.get("phone") || "").replace(/[^\d]/g, "") || null).run();
         } catch (e) { return errPage("Ese usuario ya existe. Elegí otro.", "/admin/inquilinos"); }
         return redirect(`/admin/inquilino?u=${encodeURIComponent(u)}`);
       }
@@ -488,7 +488,7 @@ ${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura)
         return A("Inquilinos", `<h1>Inquilinos</h1><p class="sub">${tenants.length} cargado${tenants.length === 1 ? "" : "s"}. Pasales la dirección <code>${esc(url.origin)}</code>, su usuario y su contraseña. ✱ = honorarios propios.</p>
 <div class="tw"><table><tr><th>Nombre</th><th>Unidad</th><th>Usuario</th><th>Contacto</th><th>Honorarios</th><th>Conceptos</th><th></th></tr>${rows || `<tr><td class="l" colspan="7">Todavía no hay inquilinos.</td></tr>`}</table></div>
 <h2>Nuevo inquilino</h2>
-<form class="card" method="post" action="/admin/tenant"><div class="grid f"><div><label class="small">Nombre</label><input name="name" required></div><div><label class="small">Unidad / dirección</label><input name="unit"></div><div><label class="small">Usuario</label><input name="u" autocapitalize="none" required></div><div><label class="small">Contraseña inicial</label><input name="p" required></div><button>Crear</button></div><p class="small">Después completás mail, WhatsApp y honorarios en su ficha.</p></form>`, "inq");
+<form class="card" method="post" action="/admin/tenant"><div class="grid two"><div><label class="small">Nombre</label><input name="name" required></div><div><label class="small">Unidad / dirección</label><input name="unit"></div><div><label class="small">Usuario</label><input name="u" autocapitalize="none" required></div><div><label class="small">Contraseña inicial</label><input name="p" required></div><div><label class="small">Mail</label><input name="email" type="text" autocapitalize="none"></div><div><label class="small">Celular / WhatsApp (con código de país, ej: 5491112345678)</label><input name="phone" inputmode="tel"></div></div><p class="small">Alcanza con uno de los dos para poder reclamar; si cargás ambos, elegís por cuál cada vez. Honorarios y conceptos se ajustan en la ficha.</p><button>Crear</button></form>`, "inq");
       }
 
       // ---- Carga manual (por el admin) ----
