@@ -87,87 +87,132 @@ async function hmac(secret, msg) {
 }
 
 const CSS = `
-:root{--bg:#f4f5fb;--card:#fff;--brand:#4f46e5;--brand-d:#4338ca;--brand-l:#eef2ff;--ok:#15803d;--ok-l:#dcfce7;--warn:#b45309;--warn-l:#fef3c7;--tx:#111827;--mu:#6b7280;--bd:#e5e7eb}
+:root{--bg:#fff7ed;--card:#fff;--soft:#fff7ed;--soft2:#ffedd5;--brand:#ea580c;--brand-d:#c2410c;--brand-l:#ffedd5;--acc:#c2410c;--ok:#15803d;--ok-l:#dcfce7;--warn:#b45309;--warn-l:#fef3c7;--tx:#1f2937;--mu:#78716c;--bd:#f1e4d6;--bd2:#fdba74;--done:#f6fdf7;--err:#b91c1c;--err-bg:#fef2f2;--err-bd:#fecaca}
+body.a{--bg:#0b1120;--card:#131c31;--soft:#17223b;--soft2:#1f2b47;--brand:#6366f1;--brand-d:#4f46e5;--brand-l:rgba(99,102,241,.18);--acc:#a5b4fc;--ok:#4ade80;--ok-l:rgba(74,222,128,.15);--warn:#fbbf24;--warn-l:rgba(251,191,36,.15);--tx:#e2e8f0;--mu:#94a3b8;--bd:#243049;--bd2:#334155;--done:#10261c;--err:#fca5a5;--err-bg:rgba(239,68,68,.12);--err-bd:rgba(239,68,68,.35)}
+input,select,textarea{color:var(--tx)}
+.logo i{background:var(--brand)}
+/* ---- inquilino ---- */
+.tbar{display:flex;align-items:center;gap:.8rem;max-width:560px;margin:0 auto;padding:.9rem 1rem}
+.tbar .who{margin-left:auto;color:var(--mu);font-size:.9rem}.tbar .tlink{color:var(--acc);font-weight:700;text-decoration:none;font-size:.9rem}.tbar .logo+.tlink{margin-left:auto}
+body.t main{max-width:560px;margin:0 auto;padding:.4rem 1rem 6.5rem}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--bd);display:flex;justify-content:center;gap:.3rem;padding:.35rem .5rem calc(.35rem + env(safe-area-inset-bottom));z-index:9}
+.tabs a{flex:1;max-width:180px;text-align:center;text-decoration:none;color:var(--mu);font-weight:700;font-size:.78rem;padding:.35rem 0;border-radius:12px}
+.tabs a i{display:block;font-style:normal;font-size:1.3rem}.tabs a.on{color:var(--acc);background:var(--brand-l)}
+body.t .card{border-radius:22px;padding:1.1rem 1.2rem}
+.greet h1{font-size:1.9rem;margin:.2rem 0}
+.bigp{display:flex;align-items:center;gap:1rem}.bigp b{font-size:2.6rem;line-height:1;color:var(--acc)}.bigp span{color:var(--mu)}
+.slot .ico{width:54px;height:54px;border-radius:16px;background:var(--brand-l);display:grid;place-items:center;font-size:1.7rem;flex:none}
+.slot.done .ico{background:var(--ok-l)}
+.slot details{border:0;padding:0;background:none;margin:.7rem 0 0}
+.slot summary{list-style:none;display:block;text-align:center;border-radius:14px;padding:.75rem 1rem;font-weight:800;cursor:pointer;background:var(--brand);color:#fff}
+.slot summary::-webkit-details-marker{display:none}.slot summary.sec{background:var(--card);color:var(--acc);border:1px solid var(--bd2);font-weight:700;padding:.55rem 1rem}
+.slot details form{margin-top:.6rem}
+ul.hl{list-style:none;padding:0;margin:.4rem 0 0}.hl li{display:flex;justify-content:space-between;align-items:center;gap:.5rem;padding:.5rem 0;border-bottom:1px solid var(--bd)}.hl li:last-child{border:0}
+.hl a{color:var(--ok);font-weight:700;text-decoration:none;background:var(--ok-l);padding:.15rem .55rem;border-radius:8px;margin-left:.2rem}
+.hl .miss{color:var(--bd2)}
+/* ---- administración ---- */
+.shell{display:flex;min-height:100vh}
+.side{width:220px;flex:none;background:#080d19;border-right:1px solid var(--bd);padding:1rem .8rem;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:1.2rem}
+.side .logo{padding:.2rem .4rem;color:var(--tx)}
+.snav a{display:flex;align-items:center;gap:.6rem;padding:.6rem .8rem;border-radius:10px;color:var(--mu);text-decoration:none;font-weight:600;margin:.1rem 0}
+.snav a:hover{background:var(--soft);color:var(--tx)}.snav a.on{background:var(--brand-l);color:var(--acc)}
+.sfoot{margin-top:auto;color:var(--mu);font-size:.75rem;padding:.4rem}
+.col{flex:1;min-width:0}
+.top{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;padding:.6rem 1.5rem;border-bottom:1px solid var(--bd)}
+.top .ic{font-size:1.3rem;text-decoration:none;padding:.25rem .5rem;border-radius:10px}.top .ic:hover,.top .ic.on{background:var(--brand-l)}
+.top .out{color:var(--mu);text-decoration:none;font-weight:600;font-size:.9rem;padding:.3rem .6rem}
+main.wide{max-width:1400px;margin:0 auto;padding:1.5rem}
+body.a h1{font-size:1.5rem}
+@media(max-width:820px){.shell{flex-direction:column}.side{width:auto;height:auto;position:static;flex-direction:row;align-items:center;overflow-x:auto;padding:.5rem;gap:.6rem}.snav{display:flex;gap:.2rem}.sfoot{display:none}.top{padding:.4rem .8rem}main.wide{padding:1rem}}
+
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
 header{background:var(--card);border-bottom:1px solid var(--bd);position:sticky;top:0;z-index:5}
 .bar{max-width:880px;margin:0 auto;padding:.6rem 1rem;display:flex;align-items:center;gap:1rem;flex-wrap:wrap}
-.logo{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.25rem;color:var(--brand);text-decoration:none}
+.logo{display:flex;align-items:center;gap:.5rem;font-weight:800;font-size:1.25rem;color:var(--acc);text-decoration:none}
 .logo i{background:var(--brand);color:#fff;border-radius:10px;width:32px;height:32px;display:grid;place-items:center;font-style:normal;font-size:1.1rem}
 nav{margin-left:auto;display:flex;gap:.25rem;flex-wrap:wrap}
 nav a{padding:.4rem .8rem;border-radius:999px;color:var(--mu);text-decoration:none;font-weight:600;font-size:.95rem}
-nav a:hover{background:var(--brand-l);color:var(--brand)}
-nav a.on{background:var(--brand-l);color:var(--brand)}
+nav a:hover{background:var(--brand-l);color:var(--acc)}
+nav a.on{background:var(--brand-l);color:var(--acc)}
 main{max-width:880px;margin:0 auto;padding:1.25rem 1rem 3rem}
 h1{font-size:1.6rem;margin:.2rem 0 .2rem}h2{font-size:1.2rem;margin:1.5rem 0 .5rem}
 .sub{color:var(--mu);margin:0 0 1rem}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:1rem 1.1rem;margin:.75rem 0;box-shadow:0 1px 2px rgba(0,0,0,.03)}
-.card.done{border-color:#86efac;background:#f7fef9}
+.card.done{border-color:var(--ok);background:var(--done)}
 .row{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap}
 .ico{font-size:1.6rem}.grow{flex:1}.name{font-weight:700;font-size:1.05rem}
 .badge{display:inline-block;padding:.15rem .6rem;border-radius:999px;font-size:.8rem;font-weight:700}
 .badge.ok{background:var(--ok-l);color:var(--ok)}.badge.no{background:var(--warn-l);color:var(--warn)}
-.progress{height:10px;background:#e0e7ff;border-radius:99px;overflow:hidden;margin:.5rem 0 1rem}
+.progress{height:10px;background:var(--brand-l);border-radius:99px;overflow:hidden;margin:.5rem 0 1rem}
 .progress b{display:block;height:100%;background:var(--brand);border-radius:99px}
 input,button,.btn{font:inherit}
-input[type=text],input[type=password],input[type=number],input:not([type]){width:100%;padding:.65rem .8rem;border:1px solid var(--bd);border-radius:10px;background:#fff;margin:.25rem 0}
+input[type=text],input[type=password],input[type=number],input:not([type]){width:100%;padding:.65rem .8rem;border:1px solid var(--bd);border-radius:10px;background:var(--card);margin:.25rem 0}
 input:focus{outline:2px solid var(--brand);border-color:transparent}
-input[type=file]{width:100%;margin:.4rem 0;padding:.4rem;border:1px dashed #c7d2fe;border-radius:10px;background:var(--brand-l)}
+input[type=file]{width:100%;margin:.4rem 0;padding:.4rem;border:1px dashed var(--bd2);border-radius:10px;background:var(--brand-l)}
 input[type=file]::file-selector-button{background:var(--brand);color:#fff;border:0;border-radius:8px;padding:.45rem .8rem;margin-right:.7rem;font-weight:600;cursor:pointer}
 button,.btn{background:var(--brand);color:#fff;border:0;border-radius:10px;padding:.65rem 1.1rem;font-weight:700;cursor:pointer;text-decoration:none;display:inline-block}
 button:hover,.btn:hover{background:var(--brand-d)}
 button:disabled{opacity:.6}
-.btn.sec{background:#fff;color:var(--brand);border:1px solid #c7d2fe}
+.btn.sec{background:var(--card);color:var(--acc);border:1px solid var(--bd2)}
 .grid{display:grid;gap:.5rem}@media(min-width:640px){.grid.two{grid-template-columns:1fr 1fr}.grid.f{grid-template-columns:2fr 2fr 1.5fr 1.5fr auto;align-items:end}}
-.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:16px;background:#fff}
+.tw{overflow-x:auto;border:1px solid var(--bd);border-radius:16px;background:var(--card)}
 table{border-collapse:collapse;width:100%;min-width:560px}th,td{padding:.65rem .7rem;text-align:center;border-bottom:1px solid var(--bd)}
-th:first-child,td:first-child{text-align:left}th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);background:#fafafa}
+th:first-child,td:first-child{text-align:left}th{font-size:.8rem;text-transform:uppercase;letter-spacing:.04em;color:var(--mu);background:var(--soft)}
 tr:last-child td{border-bottom:0}
 td a{color:var(--ok);font-weight:700;text-decoration:none;background:var(--ok-l);padding:.15rem .5rem;border-radius:8px;white-space:nowrap}
-td .miss{color:#d1d5db}.small{font-size:.85rem;color:var(--mu)}
+td .miss{color:var(--bd2)}.small{font-size:.85rem;color:var(--mu)}
 .steps{counter-reset:s;list-style:none;padding:0}
-.steps li{counter-increment:s;position:relative;padding:.8rem 1rem .8rem 3.2rem;background:#fff;border:1px solid var(--bd);border-radius:14px;margin:.6rem 0}
+.steps li{counter-increment:s;position:relative;padding:.8rem 1rem .8rem 3.2rem;background:var(--card);border:1px solid var(--bd);border-radius:14px;margin:.6rem 0}
 .steps li:before{content:counter(s);position:absolute;left:.9rem;top:.75rem;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--brand);color:#fff;font-weight:800;display:grid;place-items:center;font-size:.9rem}
-details{background:#fff;border:1px solid var(--bd);border-radius:12px;padding:.7rem 1rem;margin:.5rem 0}summary{font-weight:700;cursor:pointer}
-.err{background:#fef2f2;color:#b91c1c;border:1px solid #fecaca;border-radius:10px;padding:.6rem .8rem;margin:.6rem 0}
+details{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:.7rem 1rem;margin:.5rem 0}summary{font-weight:700;cursor:pointer}
+.err{background:var(--err-bg);color:var(--err);border:1px solid var(--err-bd);border-radius:10px;padding:.6rem .8rem;margin:.6rem 0}
 .hero{max-width:420px;margin:2rem auto}
 .hero .card{padding:1.4rem}.center{text-align:center}
-.tip{background:var(--brand-l);border-radius:12px;padding:.7rem 1rem;color:#3730a3;margin:.8rem 0}
+.tip{background:var(--brand-l);border-radius:12px;padding:.7rem 1rem;color:var(--acc);margin:.8rem 0}
 
-select{padding:.6rem .7rem;border:1px solid var(--bd);border-radius:10px;background:#fff;font:inherit;max-width:100%}
-.filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end;background:#fff;border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem;margin:.8rem 0}
+select{padding:.6rem .7rem;border:1px solid var(--bd);border-radius:10px;background:var(--card);font:inherit;max-width:100%}
+.filters{display:flex;gap:.6rem;flex-wrap:wrap;align-items:end;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem;margin:.8rem 0}
 .filters label{display:block;font-size:.75rem;color:var(--mu);font-weight:700;text-transform:uppercase;letter-spacing:.04em;margin-bottom:.15rem}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:.8rem 0}
-.kpi{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem}
+.kpi{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:.8rem 1rem}
 .kpi b{display:block;font-size:1.7rem;line-height:1.2}.kpi span{color:var(--mu);font-size:.85rem}
 .kpi.good b{color:var(--ok)}.kpi.warn b{color:var(--warn)}
 .two{display:grid;gap:.8rem}@media(min-width:760px){.two{grid-template-columns:1fr 1fr}}
 .bars .b{display:grid;grid-template-columns:90px 1fr 50px;gap:.5rem;align-items:center;margin:.35rem 0;font-size:.9rem}
-.bars .t{height:12px;background:#e5e7eb;border-radius:99px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
+.bars .t{height:12px;background:var(--soft2);border-radius:99px;overflow:hidden}.bars .t i{display:block;height:100%;background:var(--brand);border-radius:99px}
 .trend{display:flex;gap:.5rem;align-items:flex-end;height:130px;margin-top:.4rem}
 .trend .c{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:.72rem;color:var(--mu)}
 .trend .c i{display:block;width:100%;max-width:46px;background:var(--brand);border-radius:8px 8px 0 0;min-height:3px}
 .trend .c.cur i{background:#818cf8}
-.note{font-size:.85rem;color:#374151;background:#f9fafb;border-radius:8px;padding:.3rem .5rem;margin-top:.3rem}
+.note{font-size:.85rem;color:var(--tx);background:var(--soft);border-radius:8px;padding:.3rem .5rem;margin-top:.3rem}
 .stat-ok{color:var(--ok);font-weight:700}.stat-no{color:var(--warn);font-weight:700}
 td.l{text-align:left}
-a.kpi{text-decoration:none;color:inherit;display:block}a.kpi:hover{border-color:var(--brand)}
+a.kpi{text-decoration:none;color:inherit;display:block}a.kpi:hover{border-color:var(--acc)}
 .btn.sm{padding:.3rem .65rem;font-size:.85rem;border-radius:8px}.act{display:flex;gap:.3rem;flex-wrap:wrap;justify-content:center}
-.badge.red{background:#fee2e2;color:#b91c1c}.badge.gr{background:#f3f4f6;color:#6b7280}
+.badge.red{background:var(--err-bg);color:var(--err)}.badge.gr{background:var(--soft2);color:var(--mu)}
 textarea{width:100%;padding:.65rem .8rem;border:1px solid var(--bd);border-radius:10px;font:inherit;margin:.25rem 0;min-height:90px}
-.ck{display:flex;gap:.5rem;flex-wrap:wrap}.ck label{display:flex;align-items:center;gap:.3rem;background:#fff;border:1px solid var(--bd);border-radius:999px;padding:.25rem .7rem;font-size:.9rem}
-h3{font-size:1rem;margin:1rem 0 .2rem;color:var(--brand)}.split{font-size:.78rem;color:var(--mu);margin-top:.15rem;line-height:1.3}
-tr.tot td{font-weight:800;background:#fafafa}ul.rec{list-style:none;padding:0;margin:.3rem 0 0}ul.rec li{padding:.3rem 0;border-bottom:1px solid var(--bd);font-size:.9rem}ul.rec li:last-child{border:0}
-code{background:#f3f4f6;padding:.1rem .35rem;border-radius:6px;font-size:.9em}
+.ck{display:flex;gap:.5rem;flex-wrap:wrap}.ck label{display:flex;align-items:center;gap:.3rem;background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:.25rem .7rem;font-size:.9rem}
+h3{font-size:1rem;margin:1rem 0 .2rem;color:var(--acc)}.split{font-size:.78rem;color:var(--mu);margin-top:.15rem;line-height:1.3}
+tr.tot td{font-weight:800;background:var(--soft)}ul.rec{list-style:none;padding:0;margin:.3rem 0 0}ul.rec li{padding:.3rem 0;border-bottom:1px solid var(--bd);font-size:.9rem}ul.rec li:last-child{border:0}
+code{background:var(--soft2);padding:.1rem .35rem;border-radius:6px;font-size:.9em}
 `;
-const SCRIPT = `document.addEventListener('submit',e=>{const b=e.target.querySelector('button');if(b&&e.target.method!=='get'){b.disabled=true;b.textContent='Enviando…'}});
-document.addEventListener('click',e=>{const a=e.target.closest('a[data-claim]');if(!a)return;const f=new FormData();f.append('beacon','1');for(const k in a.dataset)f.append(k,a.dataset[k]);navigator.sendBeacon('/admin/reclamo',f);setTimeout(()=>location.reload(),1500)});`;
+const SCRIPT = `document.addEventListener('submit',e=>{const b=e.target.querySelector('button');if(b&&e.target.method!=='get'){b.disabled=true;b.textContent='Enviando…'}});`;
+const SCRIPT_ADMIN = `document.addEventListener('click',e=>{const a=e.target.closest('a[data-claim]');if(!a)return;const f=new FormData();f.append('beacon','1');for(const k in a.dataset)f.append(k,a.dataset[k]);navigator.sendBeacon('/admin/reclamo',f);setTimeout(()=>location.reload(),1500)});`;
 
-function layout(title, body, { nav = [], status = 200, headers = {}, home = "/" } = {}) {
-  const links = nav.map(([href, text, on]) => `<a href="${href}"${on ? ' class="on"' : ""}>${text}</a>`).join("");
-  return new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#4f46e5"><title>${esc(title)} · Rendi</title><style>${CSS}</style></head><body>
-<header><div class="bar"><a class="logo" href="${home}"><i>R</i>Rendi</a><nav>${links}</nav></div></header><main>${body}</main><script>${SCRIPT}</script></body></html>`,
-    { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
+const doc = (cls, title, inner, status = 200, headers = {}) => new Response(`<!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="${cls === "a" ? "#0b1120" : "#ea580c"}"><title>${esc(title)} · Rendi</title><style>${CSS}</style></head><body class="${cls}">${inner}<script>${SCRIPT}${cls === "a" ? SCRIPT_ADMIN : ""}</script></body></html>`,
+  { status, headers: { "content-type": "text/html; charset=utf-8", ...headers } });
+const TABS = [["/mi", "📄", "Este mes", "mi"], ["/historial", "🗂", "Historial", "hist"], ["/ayuda", "❓", "Ayuda", "ayuda"]];
+function tlayout(title, body, { on = "", name = "", bare = false, status = 200 } = {}) {
+  const top = `<header class="tbar"><a class="logo" href="${bare ? "/" : "/mi"}"><i>R</i>Rendi</a>${bare ? `<a class="tlink" href="/ayuda">¿Cómo funciona?</a>` : `<span class="who">${esc(name)}</span><a class="tlink" href="/salir">Salir</a>`}</header>`;
+  const tabs = bare ? "" : `<nav class="tabs">${TABS.map(([h, i, t, k]) => `<a href="${h}"${k === on ? ' class="on"' : ""}><i>${i}</i>${t}</a>`).join("")}</nav>`;
+  return doc("t", title, `${top}<main>${body}</main>${tabs}`, status);
+}
+const ANAV = [["/admin", "📊", "Panel", "panel"], ["/admin/pendientes", "⏰", "Pendientes", "pend"], ["/admin/cargar", "➕", "Cargar", "cargar"], ["/admin/inquilinos", "👥", "Inquilinos", "inq"], ["/admin/ayuda", "❓", "Ayuda", "ayuda"]];
+function alayout(title, body, on = "", status = 200) {
+  const side = `<aside class="side"><a class="logo" href="/admin"><i>R</i>Rendi</a><div class="snav">${ANAV.map(([h, i, t, k]) => `<a href="${h}"${k === on ? ' class="on"' : ""}><span>${i}</span>${t}</a>`).join("")}</div><div class="sfoot">Administración</div></aside>`;
+  const top = `<div class="top"><a class="ic${on === "config" ? " on" : ""}" href="/admin/config" title="Ajustes" aria-label="Ajustes">⚙️</a><a class="out" href="/salir">Salir</a></div>`;
+  return doc("a", title, `<div class="shell">${side}<div class="col">${top}<main class="wide">${body}</main></div></div>`, status);
 }
 const redirect = (to, headers = {}) => new Response(null, { status: 302, headers: { location: to, ...headers } });
 
@@ -219,7 +264,7 @@ const ayudaInquilino = (S) => `<h1>Cómo funciona</h1><p class="sub">Subir tus c
 <li><b>Subí el comprobante</b>: sacale una foto o elegí un PDF (hasta ${S.max_mb} MB). Si querés, anotá el monto y una observación para la administración.</li>
 <li><b>Listo</b>: la casilla se pone en verde ✔. Podés <b>reemplazar</b> el archivo o editar el monto y la observación cuando quieras durante el mes.</li>
 </ol>
-<div class="tip">Cada mes arranca con las casillas vacías. Para ver meses anteriores usá el selector de período en “Mis comprobantes”. Con “⬇ Descargar” te bajás cada comprobante con un nombre ordenado.</div>
+<div class="tip">Cada mes arranca con las casillas vacías. Los meses anteriores están en la pestaña “Historial”. Con “⬇ Descargar” te bajás cada comprobante con un nombre ordenado.</div>
 <h2>Preguntas frecuentes</h2>
 <details><summary>¿Puedo usarlo desde el celular?</summary><p>Sí, está pensado para eso. Al tocar “Elegir archivo” podés abrir la cámara.</p></details>
 <details><summary>¿Quién ve mis comprobantes?</summary><p>Solo vos y la administración.</p></details>
@@ -239,15 +284,12 @@ const ayudaAdmin = (origin) => `<h1>Cómo funciona (administración)</h1><p clas
 <li><b>Cargá por ellos</b> desde “➕ Cargar” cuando un inquilino te manda el comprobante por otro medio.</li>
 <li><b>Cerrá el mes</b> con “⬇ CSV” (incluye honorarios y dueño) o descargá cada comprobante con nombre ordenado.</li>
 </ol>
-<div class="tip">Todo se personaliza en “⚙️ Config”: porcentaje de honorarios, conceptos, día de vencimiento, formato del nombre de descarga, mensaje de reclamo y avisos por mail.</div>
+<div class="tip">Todo se personaliza en la ⚙️ de arriba a la derecha: porcentaje de honorarios, conceptos, día de vencimiento, formato del nombre de descarga, mensaje de reclamo y avisos por mail.</div>
 <h2>Importante</h2>
 <details><summary>Dónde se guardan los archivos</summary><p>Por ahora en el almacenamiento de Rendi (Cloudflare). El volcado automático a Drive y planilla es un paso futuro.</p></details>
 <details><summary>Avisos por mail</summary><p>Se envían a la casilla que pongas en Config cuando el servicio de mail esté conectado. Mientras tanto ves las últimas cargas en el Panel.</p></details>
 <details><summary>Renombrar o quitar un concepto</summary><p>Los comprobantes ya cargados quedan asociados al nombre anterior: si lo renombrás, aparecen como concepto aparte en el historial.</p></details>
 <p><a class="btn" href="/admin">Ir al panel</a></p>`;
-
-const tenantNav = (on) => [["/mi", "📄 Mis comprobantes", on === "mi"], ["/ayuda", "❓ Cómo funciona", on === "ayuda"], ["/salir", "Salir"]];
-const adminNav = (on) => [["/admin", "📊 Panel", on === "panel"], ["/admin/pendientes", "⏰ Pendientes", on === "pend"], ["/admin/cargar", "➕ Cargar", on === "cargar"], ["/admin/inquilinos", "👥 Inquilinos", on === "inq"], ["/admin/ayuda", "❓", on === "ayuda"], ["/salir", "Salir"], ["/admin/config", "⚙️", on === "config"]];
 
 async function pendingList(env, S, tenants) {
   const months = monthsBack(S.pending_months), from = months[months.length - 1];
@@ -287,20 +329,20 @@ export default {
         if (u === "admin" && env.ADMIN_PASSWORD && pw === env.ADMIN_PASSWORD) return redirect("/admin", await sessionCookie(env, "a"));
         const t = await env.DB.prepare("SELECT * FROM tenants WHERE username=?").bind(u).first();
         if (t && (await pbkdf2(pw, t.salt)) === t.pass_hash) return redirect("/mi", await sessionCookie(env, t.id));
-        return layout("Ingresar", loginForm("Usuario o contraseña incorrectos."), { status: 401 });
+        return tlayout("Ingresar", loginForm("Usuario o contraseña incorrectos."), { bare: true, status: 401 });
       }
       if (await isAdmin(req, env)) return redirect("/admin");
       if (await tenantFromCookie(req, env)) return redirect("/mi");
-      return layout("Ingresar", loginForm(), { nav: [["/ayuda", "❓ Cómo funciona"]] });
+      return tlayout("Ingresar", loginForm(), { bare: true });
     }
     if (path === "/salir") return redirect("/", { "set-cookie": "s=; Path=/; Max-Age=0" });
     if (path === "/ayuda") {
       const t = await tenantFromCookie(req, env);
-      return layout("Cómo funciona", ayudaInquilino(await loadSettings(env)), { nav: t ? tenantNav("ayuda") : [["/", "Ingresar"]] });
+      return tlayout("Cómo funciona", ayudaInquilino(await loadSettings(env)), { on: "ayuda", name: t?.name, bare: !t });
     }
 
     // ---------- Vista INQUILINO ----------
-    if (path === "/mi") {
+    if (path === "/mi" || path === "/historial") {
       if (await isAdmin(req, env)) return redirect("/admin");
       const t = await tenantFromCookie(req, env);
       if (!t) return redirect("/");
@@ -308,36 +350,39 @@ export default {
       const cs = S.tcs(t);
       const cur = period();
       const { results: all } = await env.DB.prepare("SELECT * FROM receipts WHERE tenant_id=? ORDER BY period DESC").bind(t.id).all();
-      const periods = [...new Set([cur, ...all.map((r) => r.period)])].sort().reverse();
-      const p = periods.includes(q.get("p")) ? q.get("p") : cur;
-      const editable = p === cur;
-      const done = Object.fromEntries(all.filter((r) => r.period === p).map((r) => [r.concept, r]));
-      const n = cs.filter((c) => done[c]).length;
-      const byPeriod = {};
-      for (const r of all) (byPeriod[r.period] ||= {})[r.concept] = r;
-      const mesesAlDia = Object.values(byPeriod).filter((m) => cs.every((c) => m[c])).length;
-      const links = (d) => (d.r2_key ? `<a class="btn sec" href="/archivo/${d.id}" target="_blank">Ver</a><a class="btn sec" href="/archivo/${d.id}?dl=1">⬇ Descargar</a>` : `<span class="small">Cargado por la administración</span>`);
+      const links = (d) => (d.r2_key ? `<a class="btn sec sm" href="/archivo/${d.id}" target="_blank">Ver</a><a class="btn sec sm" href="/archivo/${d.id}?dl=1">⬇ Descargar</a>` : `<span class="small">Cargado por la administración</span>`);
 
+      if (path === "/historial") {
+        const periods = [...new Set([cur, ...all.map((r) => r.period)])].sort().reverse();
+        const cards = periods.map((pp) => {
+          const rs = all.filter((r) => r.period === pp);
+          const n = cs.filter((c) => rs.some((r) => r.concept === c)).length;
+          const rows = cs.map((c) => {
+            const r = rs.find((x) => x.concept === c);
+            if (!r) return `<li><span>${S.I(c)} ${esc(S.L(c))}</span><span class="miss">—</span></li>`;
+            return `<li><span>${S.I(c)} ${esc(S.L(c))}${r.amount != null ? ` <span class="small">· ${money(r.amount)}</span>` : ""}${noteHtml(r.note)}</span><span>${r.r2_key ? `<a href="/archivo/${r.id}" target="_blank">Ver</a><a href="/archivo/${r.id}?dl=1">⬇</a>` : "✔"}</span></li>`;
+          }).join("");
+          return `<div class="card"><div class="row"><b class="grow">${periodLabel(pp)}${pp === cur ? ` <span class="small">(actual)</span>` : ""}</b><span class="badge ${n === cs.length ? "ok" : "no"}">${n}/${cs.length}</span></div><ul class="hl">${rows}</ul></div>`;
+        }).join("");
+        return tlayout("Historial", `<div class="greet"><h1>Historial</h1><p class="sub">Tus comprobantes de cada mes. Podés bajarlos cuando quieras.</p></div>${cards}`, { on: "hist", name: t.name });
+      }
+
+      const done = Object.fromEntries(all.filter((r) => r.period === cur).map((r) => [r.concept, r]));
+      const n = cs.filter((c) => done[c]).length;
+      const left = -overdueDays(cur, S.due_day);
+      const dueTxt = n === cs.length ? "¡Todo listo este mes! 🎉" : left > 0 ? `Vence el ${S.due_day}: faltan ${left} día${left === 1 ? "" : "s"}` : left === 0 ? `Vence hoy (día ${S.due_day})` : `Venció el ${S.due_day}: hace ${-left} día${left === -1 ? "" : "s"}`;
       const slots = cs.map((c) => {
         const d = done[c];
-        const head = `<div class="row"><span class="ico">${S.I(c)}</span><div class="grow"><div class="name">${esc(S.L(c))}</div>${d ? `<div class="small">${d.r2_key ? esc(d.filename) : "Sin archivo"}${d.amount != null ? ` · ${money(d.amount)}` : ""}</div>` : ""}</div><span class="badge ${d ? "ok" : "no"}">${d ? "✔ Recibido" : "Pendiente"}</span></div>`;
-        if (!editable) return `<div class="card${d ? " done" : ""}">${head}${noteHtml(d?.note)}${d ? `<p class="row" style="margin:.5rem 0 0">${links(d)}</p>` : ""}</div>`;
-        return `<form class="card${d ? " done" : ""}" method="post" action="/subir" enctype="multipart/form-data">${head}
-<input type="hidden" name="concept" value="${c}">
-<input type="file" name="file" accept="image/*,application/pdf"${d?.r2_key || d ? "" : " required"}>
-<div class="row"><input type="number" name="amount" step="0.01" placeholder="Monto pagado (opcional)" value="${d?.amount ?? ""}" style="flex:1;min-width:150px"></div>
+        return `<div class="card slot${d ? " done" : ""}"><div class="row"><span class="ico">${d ? "✅" : S.I(c)}</span><div class="grow"><div class="name">${esc(S.L(c))}</div><div class="small">${d ? `${d.r2_key ? esc(d.filename) : "Registrado por la administración"}${d.amount != null ? ` · ${money(d.amount)}` : ""}` : "Todavía no lo cargaste"}</div></div><span class="badge ${d ? "ok" : "no"}">${d ? "Recibido" : "Pendiente"}</span></div>
+${noteHtml(d?.note)}${d?.r2_key ? `<div class="row" style="margin-top:.6rem">${links(d)}</div>` : ""}
+<details><summary class="${d ? "sec" : ""}">${d ? "Reemplazar o editar" : "📤 Subir comprobante"}</summary><form method="post" action="/subir" enctype="multipart/form-data"><input type="hidden" name="concept" value="${c}">
+<input type="file" name="file" accept="image/*,application/pdf"${d ? "" : " required"}>
+<input type="number" name="amount" step="0.01" placeholder="Monto pagado (opcional)" value="${d?.amount ?? ""}">
 <input name="note" maxlength="300" placeholder="Observación (opcional)" value="${esc(d?.note || "")}">
-<div class="row">${d ? links(d) : ""}<button>${d ? "Guardar cambios" : "Subir"}</button></div></form>`;
+<button style="width:100%;margin-top:.3rem">${d ? "Guardar cambios" : "Subir"}</button></form></details></div>`;
       }).join("");
-
-      const hist = periods.slice(0, 6).map((pp) => `<tr><td class="l"><a href="/mi?p=${pp}" style="color:inherit"><b>${periodLabel(pp)}</b></a></td>${cs.map((c) => { const r = byPeriod[pp]?.[c]; return `<td>${r ? (r.r2_key ? `<a href="/archivo/${r.id}" target="_blank" title="${esc(r.note || "")}">✔${r.note ? " 💬" : ""}</a>` : `✔`) : `<span class="miss">—</span>`}</td>`; }).join("")}</tr>`).join("");
-
-      return layout("Mis comprobantes", `<h1>Hola, ${esc(t.name)} 👋</h1><p class="sub">${t.unit ? esc(t.unit) : "Tu panel de comprobantes"}</p>
-<form class="filters"><div><label>Período</label>${select("p", periods.map((x) => [x, periodLabel(x) + (x === cur ? " (actual)" : "")]), p)}</div><button>Ver</button></form>
-<div class="kpis"><div class="kpi ${n === cs.length ? "good" : "warn"}"><b>${n}/${cs.length}</b><span>cargados en ${periodLabel(p)}</span></div><div class="kpi"><b>${all.length}</b><span>comprobantes en total</span></div><div class="kpi"><b>${mesesAlDia}</b><span>meses completos</span></div></div>
-<div class="progress"><b style="width:${pct(n, cs.length)}%"></b></div>
-${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura). <a href="/mi">Volver al mes actual</a></div>`}${slots}
-<h2>Mi historial</h2><div class="tw"><table><tr><th>Mes</th>${cs.map((c) => `<th>${S.I(c)}</th>`).join("")}</tr>${hist}</table></div>`, { nav: tenantNav("mi") });
+      return tlayout("Mis comprobantes", `<div class="greet"><h1>Hola, ${esc(t.name.split(" ")[0])} 👋</h1><p class="sub">${esc(periodLabel(cur))}${t.unit ? ` · ${esc(t.unit)}` : ""}</p></div>
+<div class="card"><div class="bigp"><b>${n}/${cs.length}</b><span>comprobantes cargados<br>${dueTxt}</span></div><div class="progress" style="margin:.8rem 0 0"><b style="width:${pct(n, cs.length)}%"></b></div></div>${slots}`, { on: "mi", name: t.name });
     }
 
     if (path.startsWith("/archivo/")) {
@@ -361,7 +406,7 @@ ${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura)
       const f = await req.formData();
       const concept = String(f.get("concept"));
       const file = f.get("file");
-      const bad = (m) => layout("Error", `<div class="err">${m}</div><a class="btn" href="/mi">Volver</a>`, { nav: tenantNav("mi"), status: 400 });
+      const bad = (m) => tlayout("Error", `<div class="err">${m}</div><a class="btn" href="/mi">Volver</a>`, { on: "mi", name: t.name, status: 400 });
       if (!S.tcs(t).includes(concept)) return bad("Concepto inválido.");
       const p = period();
       const existing = await env.DB.prepare("SELECT id FROM receipts WHERE tenant_id=? AND period=? AND concept=?").bind(t.id, p, concept).first();
@@ -389,8 +434,8 @@ ${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura)
     if (path.startsWith("/admin")) {
       if (!(await isAdmin(req, env))) return req.headers.get("authorization") ? adminChallenge() : redirect("/");
       const S = await loadSettings(env);
-      const A = (title, body, on) => layout(title, body, { nav: adminNav(on), home: "/admin" });
-      const errPage = (m, back = "/admin") => layout("Error", `<div class="err">${m}</div><a class="btn" href="${back}">Volver</a>`, { nav: adminNav(""), home: "/admin", status: 400 });
+      const A = (title, body, on) => alayout(title, body, on);
+      const errPage = (m, back = "/admin") => alayout("Error", `<div class="err">${m}</div><a class="btn" href="${back}">Volver</a>`, "", 400);
       if (path === "/admin/ayuda") return A("Cómo funciona", ayudaAdmin(url.origin), "ayuda");
       const tenants = (await env.DB.prepare(TENANT_SQL).all()).results;
       const byUser = Object.fromEntries(tenants.map((t) => [t.username, t]));
@@ -657,6 +702,6 @@ ${editable ? "" : `<div class="tip">Estás viendo un mes anterior (solo lectura)
       const empty = tenants.length ? "" : `<div class="tip">Todavía no hay inquilinos. Creá el primero en <a href="/admin/inquilinos">Inquilinos</a>.</div>`;
       return A("Panel", `<h1>Panel · ${allMode ? "Todos los meses" : periodLabel(p)}</h1><p class="sub">Estado de los comprobantes cargados por los inquilinos.</p>${empty}${recentHtml}${filters}<div class="kpis">${kpis}</div>${feeKpis}${charts}${matrix}${liq}${detail}`, "panel");
     }
-    return layout("No encontrado", `<div class="hero center"><h1>Página no encontrada</h1><a class="btn" href="/">Ir al inicio</a></div>`, { status: 404 });
+    return tlayout("No encontrado", `<div class="hero center"><h1>Página no encontrada</h1><a class="btn" href="/">Ir al inicio</a></div>`, { bare: true, status: 404 });
   },
 };
